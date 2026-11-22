@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Craft</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f2f3f1; --surface:#ffffff; --ink:#14181f; --muted:#667080; --line:#dcdfe3;
+  --accent:#e0522b; --accent-soft:#fcebe5; --good:#17806a; --mid:#c98a14; --bad:#c2402c;
+  --mono:ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 28px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font:700 19px var(--mono);letter-spacing:-.03em}.logo i{font-style:normal;color:var(--accent)}
+.hdr{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:13px}
+.hdr input{border:1px solid var(--line);border-radius:6px;padding:5px 9px;width:170px;background:var(--bg)}
+.pill{font:12px var(--mono);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--bg)}
+main{max-width:1200px;margin:0 auto;padding:24px 28px 60px;display:grid;grid-template-columns:380px minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.tabs{display:flex;gap:2px;margin:-4px 0 16px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;font-weight:600;color:var(--muted);cursor:pointer}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+label{display:block;font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:14px 0 5px}
+label:first-of-type{margin-top:0}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:#fbfbfa;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.range{display:flex;align-items:center;gap:10px}
+.range input{flex:1;accent-color:var(--accent)}
+.range b{font:600 13px var(--mono);min-width:34px;text-align:right}
+.btn{margin-top:18px;width:100%;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}.btn:disabled{opacity:.55;cursor:default;filter:none}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line);width:auto;margin:0;padding:5px 12px;font-weight:600;font-size:13px}
+.empty{color:var(--muted);padding:60px 20px;text-align:center}
+.empty h2{color:var(--ink);margin:0 0 6px;font-size:18px}
+.score{display:flex;align-items:baseline;gap:8px}
+.score b{font:700 44px/1 var(--mono);letter-spacing:-.04em}
+.score span{color:var(--muted)}
+.good{color:var(--good)}.mid{color:var(--mid)}.bad{color:var(--bad)}
+.timeline{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.ver{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;cursor:pointer;font:13px var(--mono);text-align:left}
+.ver b{display:block;font-size:15px}
+.ver[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+h3{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:22px 0 8px}
+.crit{display:grid;grid-template-columns:120px 1fr 34px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.crit .t{height:8px;background:#e8eaec;border-radius:4px;overflow:hidden}
+.crit .t i{display:block;height:100%;background:var(--good)}
+.crit .t i.mid{background:var(--mid)}.crit .t i.bad{background:var(--bad)}
+.crit .v{font:600 13px var(--mono);text-align:right}
+pre{margin:0;background:#161b22;color:#e8ebef;border-radius:8px;padding:16px;font:13px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:460px;overflow:auto}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+ul.adv{margin:0;padding-left:18px;color:var(--muted)}
+ul.adv li{margin:4px 0}ul.adv b{color:var(--ink)}
+.refine{display:flex;gap:8px;margin-top:14px}
+.refine input{flex:1}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;max-width:90vw}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:16px}header{padding:14px 16px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">prompt<i>/</i>craft</div>
+  <div class="hdr"><span class="pill" id="llm">connecting…</span><input type="password" id="key" placeholder="API key (if required)" aria-label="API key"></div>
+</header>
+<main>
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" id="tOpt">Optimize</button>
+      <button class="tab" role="tab" aria-selected="false" id="tEval">Evaluate</button>
+    </div>
+    <div id="fOpt">
+      <label for="task">What should the prompt do?</label>
+      <textarea id="task" rows="3" placeholder="Summarise customer support tickets for executives"></textarea>
+      <div class="two">
+        <div><label for="aud">Audience</label><input type="text" id="aud" placeholder="VP of Support"></div>
+        <div><label for="tone">Tone</label><input type="text" id="tone" placeholder="concise, neutral"></div>
+      </div>
+      <label for="fmt">Output format</label><input type="text" id="fmt" placeholder="3 bullet points and a risk rating">
+      <label for="cons">Constraints (one per line)</label>
+      <textarea id="cons" rows="2" placeholder="Max 120 words"></textarea>
+      <label for="target">Target score</label>
+      <div class="range"><input type="range" id="target" min="5" max="10" step="0.5" value="8.5"><b id="tv">8.5</b></div>
+      <label for="rounds">Max refinement rounds</label>
+      <div class="range"><input type="range" id="rounds" min="0" max="6" step="1" value="3"><b id="rv">3</b></div>
+      <button class="btn" id="run">Generate &amp; optimize</button>
+    </div>
+    <div id="fEval" hidden>
+      <label for="pr">Paste a prompt to score</label>
+      <textarea id="pr" rows="12" placeholder="You are an expert ..."></textarea>
+      <button class="btn" id="score">Evaluate prompt</button>
+    </div>
+  </section>
+  <section id="out" class="panel"><div class="empty"><h2>Describe a task, get a better prompt</h2><p>Prompt Craft writes a prompt, scores it on six criteria, and refines it until it reaches your target.</p></div></section>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4500)}
+async function api(path, body){
+  const headers={'content-type':'application/json'}; if($('key').value) headers['X-API-Key']=$('key').value;
+  const r=await fetch(path,body?{method:'POST',headers,body:JSON.stringify(body)}:{headers});
+  if(!r.ok){let d=r.statusText;try{const j=await r.json();d=j.detail||d;if(Array.isArray(d))d=d.map(x=>(x.loc||[]).slice(-1)+': '+x.msg).join('; ')}catch(e){}throw new Error(d)}
+  return r.json();
+}
+const cls = v => v>=8?'good':v>=5?'mid':'bad';
+const LABEL={role:'Role',clarity:'Clarity',context:'Context',constraints:'Constraints',output_format:'Output format',examples:'Examples'};
+let session=null;  // {promptId, versions:[{version,prompt,evaluation}], shown}
+
+$('target').oninput=e=>$('tv').textContent=e.target.value;
+$('rounds').oninput=e=>$('rv').textContent=e.target.value;
+function setTab(opt){
+  $('tOpt').setAttribute('aria-selected',opt);$('tEval').setAttribute('aria-selected',!opt);
+  $('fOpt').hidden=!opt;$('fEval').hidden=opt;
+}
+$('tOpt').onclick=()=>setTab(true);$('tEval').onclick=()=>setTab(false);
+
+function criteriaBlock(ev){
+  const f=document.createDocumentFragment(); f.append(el('h3','','Criteria'));
+  Object.entries(ev.criteria).forEach(([k,v])=>{
+    const r=el('div','crit'); const t=el('div','t'); const i=el('i',cls(v)); i.style.width=(v*10)+'%'; t.append(i);
+    r.append(el('span','',LABEL[k]||k),t,el('span','v '+cls(v),String(v))); f.append(r);
+  });
+  if(ev.suggestions.length){
+    f.append(el('h3','','Still weak'));
+    const u=el('ul','adv'); ev.suggestions.forEach(s=>{const li=el('li'); li.append(el('b','',(LABEL[s.criterion]||s.criterion)+': '),document.createTextNode(s.advice)); u.append(li)}); f.append(u);
+  }
+  if(ev.test_results&&ev.test_results.length){
+    f.append(el('h3','','Test cases'));
+    const u=el('ul','adv'); ev.test_results.forEach(t=>{const li=el('li'); li.append(el('b','',(t.passed?'PASS ':'FAIL ')),document.createTextNode(t.input)); u.append(li)}); f.append(u);
+  }
+  return f;
+}
+function scoreHead(ev){
+  const s=el('div','score'); s.append(el('b',cls(ev.overall),String(ev.overall)),el('span','','/ 10 overall')); return s;
+}
+function renderSession(){
+  const out=$('out'); out.textContent='';
+  const v=session.versions[session.shown];
+  out.append(scoreHead(v.evaluation));
+  if(session.versions.length>1){
+    const tl=el('div','timeline');
+    session.versions.forEach((x,i)=>{const b=el('button','ver'); b.setAttribute('aria-pressed',String(i===session.shown)); b.append(el('span','','v'+x.version),el('b',cls(x.evaluation.overall),String(x.evaluation.overall))); b.onclick=()=>{session.shown=i;renderSession()}; tl.append(b)});
+    out.append(tl);
+  }
+  const head=el('div','row'); head.style.marginTop='18px'; head.append(el('h3','','Prompt · version '+v.version));
+  head.firstChild.style.margin='0';
+  const cp=el('button','btn ghost','Copy prompt'); cp.onclick=()=>{try{navigator.clipboard.writeText(v.prompt).then(()=>{cp.textContent='Copied';setTimeout(()=>cp.textContent='Copy prompt',1200)},()=>toast('Copy blocked by the browser'))}catch(e){toast('Copy blocked by the browser')}}; head.append(cp);
+  out.append(head, el('pre','',v.prompt));
+  out.append(criteriaBlock(v.evaluation));
+  const rf=el('div','refine'); const inp=el('input'); inp.type='text'; inp.placeholder='Refine further, e.g. "make it stricter about citing sources"';
+  const b=el('button','btn ghost','Refine'); b.onclick=async()=>{
+    b.disabled=true;b.textContent='Refining…';
+    try{ const nv=await api('/v1/prompts/refine',{prompt:v.prompt,feedback:inp.value||null,prompt_id:session.promptId}); session.versions.push(nv); session.shown=session.versions.length-1; renderSession(); }
+    catch(e){toast(e.message);b.disabled=false;b.textContent='Refine'}
+  };
+  rf.append(inp,b); out.append(rf);
+}
+async function busy(btn,label,fn){
+  const o=btn.textContent; btn.disabled=true; btn.textContent=label;
+  try{ await fn() }catch(e){ toast(e.message) }
+  btn.disabled=false; btn.textContent=o;
+}
+$('run').onclick=()=>busy($('run'),'Working…',async()=>{
+  const task=$('task').value.trim(); if(task.length<5){toast('Describe the task in a few words first');return}
+  const body={task,audience:$('aud').value||null,tone:$('tone').value||null,output_format:$('fmt').value||null,
+    constraints:$('cons').value.split('\n').map(s=>s.trim()).filter(Boolean),target_score:+$('target').value,max_rounds:+$('rounds').value};
+  const r=await api('/v1/prompts/optimize',body);
+  session={promptId:r.prompt_id,versions:r.history,shown:r.history.length-1};
+  renderSession();
+  if(!r.reached_target) toast('Best score '+r.final.evaluation.overall+' is below the target');
+});
+$('score').onclick=()=>busy($('score'),'Scoring…',async()=>{
+  const prompt=$('pr').value.trim(); if(prompt.length<5){toast('Paste a prompt first');return}
+  const ev=await api('/v1/prompts/evaluate',{prompt});
+  session=null; const out=$('out'); out.textContent=''; out.append(scoreHead(ev),criteriaBlock(ev));
+});
+(async()=>{ try{ $('llm').textContent=(await api('/health')).llm }catch(e){ $('llm').textContent='offline' } })();
+</script>
+</body>
+</html>
